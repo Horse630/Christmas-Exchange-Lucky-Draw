@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#7a1420" />
+<title>聖誕交換禮物</title>
+<style>
+  :root {
+    --bg: #1a0b10;
+    --card: rgba(255, 248, 240, 0.96);
+    --ink: #2a1216;
+    --muted: #7a4e52;
+    --red: #c4232c;
+    --red-deep: #8d1520;
+    --green: #1f7a45;
+    --gold: #e8b84a;
+    --cream: #fff6ea;
+    --shadow: 0 16px 40px rgba(40, 0, 8, 0.28);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100dvh;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 500px at 50% -10%, #c23a3a 0%, transparent 55%),
+      radial-gradient(800px 400px at 100% 100%, #1d6b3d 0%, transparent 50%),
+      var(--bg);
+  }
+
+  .snow {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .flake {
+    position: absolute;
+    top: -12px;
+    color: rgba(255,255,255,.75);
+    animation: fall linear infinite;
+    user-select: none;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(360deg); }
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    width: min(520px, 100%);
+    margin: 0 auto;
+    padding: 18px 16px 36px;
+  }
+
+  header {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    color: #fff8ee;
+    padding: 8px 0 16px;
+  }
+  .head-text { text-align: center; }
+  header h1 {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: 1px;
+  }
+  header p {
+    margin: 6px 0 0;
+    color: #ffd9c2;
+    font-size: 14px;
+  }
+  #partyLine:empty { display: none; }
+  #partyLine { color: var(--gold); font-weight: 700; }
+  .gear {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255,248,240,.16);
+    color: #fff8ee;
+    font-size: 22px;
+    line-height: 44px;
+    padding: 0;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+
+  .label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  #count { color: var(--muted); font-weight: 500; font-size: 13px; }
+
+  .row {
+    display: flex;
+    gap: 8px;
+  }
+  input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    border: 1.5px solid #f0d3c4;
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 14px;
+    font-size: 16px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--red); }
+
+  button {
+    border: 0;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  .add {
+    background: var(--red);
+    color: white;
+    padding: 0 18px;
+    white-space: nowrap;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    min-height: 36px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff;
+    border: 1px solid #f0d7cb;
+    border-radius: 999px;
+    padding: 7px 8px 7px 12px;
+    font-size: 15px;
+  }
+  .chip button {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #f7e6df;
+    color: var(--red-deep);
+    padding: 0;
+    line-height: 26px;
+  }
+  .empty-hint { color: var(--muted); font-size: 14px; padding: 8px 2px; }
+
+  .tools {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .ghost {
+    flex: 1;
+    background: #fff;
+    color: var(--red-deep);
+    border: 1.5px solid #f0cfc4;
+    padding: 12px;
+  }
+
+  .slots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .slot { text-align: center; }
+  .slot-title {
+    font-weight: 800;
+    margin-bottom: 8px;
+    font-size: 15px;
+  }
+  .slot-title.give { color: var(--red-deep); }
+  .slot-title.take { color: var(--green); }
+
+  .window {
+    position: relative;
+    height: 168px;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #2a1216;
+    box-shadow: inset 0 10px 18px rgba(0,0,0,.35), inset 0 -10px 18px rgba(0,0,0,.35);
+  }
+  .reel { will-change: transform; }
+  .item {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff8ee;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 1px;
+  }
+  .item:nth-child(6n+1) { background: #c4232c; }
+  .item:nth-child(6n+2) { background: #1f7a45; }
+  .item:nth-child(6n+3) { background: #c9842a; color: #3a2208; }
+  .item:nth-child(6n+4) { background: #8d1520; }
+  .item:nth-child(6n+5) { background: #2f9e62; }
+  .item:nth-child(6n+6) { background: #e8b84a; color: #3a2208; }
+  .frame {
+    pointer-events: none;
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: 56px;
+    height: 56px;
+    border: 3px solid var(--gold);
+    border-radius: 10px;
+    box-shadow: 0 0 0 2px rgba(42,18,22,.35);
+  }
+
+  .spin {
+    width: 100%;
+    margin-top: 10px;
+    color: white;
+    padding: 14px 8px;
+    font-size: 16px;
+    border-radius: 14px;
+  }
+  .spin.give {
+    background: linear-gradient(180deg, #e23b3b, #b01622);
+    box-shadow: 0 6px 0 #7a0e18;
+  }
+  .spin.take {
+    background: linear-gradient(180deg, #2f9e62, #17693a);
+    box-shadow: 0 6px 0 #0e4a28;
+  }
+  .spin.give:active:not(:disabled) { box-shadow: 0 2px 0 #7a0e18; transform: translateY(4px); }
+  .spin.take:active:not(:disabled) { box-shadow: 0 2px 0 #0e4a28; transform: translateY(4px); }
+
+  .result {
+    margin-top: 12px;
+    background: linear-gradient(180deg, #fff, #fff4e4);
+    border: 1.5px dashed #e8b84a;
+    border-radius: 16px;
+    padding: 14px;
+    text-align: center;
+    display: none;
+  }
+  .result.show { display: block; }
+  .result strong { font-size: 20px; }
+  .result .arrow { color: var(--red); margin: 0 6px; }
+
+  .history { margin-top: 10px; }
+  .history li {
+    list-style: none;
+    background: #fff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  ul { margin: 0; padding: 0; }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .check input { width: 18px; height: 18px; accent-color: var(--red); }
+
+  footer {
+    text-align: center;
+    color: #f3c7b4;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+
+  .code-pill {
+    display: inline-block;
+    margin-top: 8px;
+    background: #2a1216;
+    color: var(--gold);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  .history li b { color: var(--red-deep); letter-spacing: .5px; }
+
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .redeem-msg {
+    margin-top: 10px;
+    min-height: 22px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .redeem-msg.ok { color: var(--green); }
+  .redeem-msg.bad { color: var(--red-deep); }
+  .redeem-btn {
+    background: #2a1216;
+    color: #fff6ea;
+    padding: 0 16px;
+    white-space: nowrap;
+  }
+
+  .sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    background: rgba(20, 0, 8, .55);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet[hidden] { display: none; }
+  .sheet-card {
+    width: min(520px, 100%);
+    max-height: 92dvh;
+    overflow: auto;
+    background: var(--card);
+    border-radius: 22px 22px 0 0;
+    padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow);
+  }
+  .status {
+    display: inline-block;
+    margin: 0 0 10px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .status.on { background: #e5f6ec; color: var(--green); }
+  .status.off { background: #f6e8e6; color: var(--muted); }
+  #presetSheet { z-index: 7; }
+  #presetSave { padding: 12px 18px; }
+
+  .odd {
+    margin: 10px 0 0;
+    background: #fff4e4;
+    border: 1.5px dashed var(--gold);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .odd[hidden] { display: none; }
+  .sheet-card .history { margin-bottom: 8px; }
+  .sheet-card h2 { margin: 0 0 14px; font-size: 20px; }
+  .field { font-weight: 700; margin: 12px 0 8px; display: block; }
+  .lang-row { display: flex; gap: 8px; }
+  .lang-row button {
+    flex: 1;
+    padding: 12px;
+    background: #fff;
+    color: var(--red-deep);
+    border: 1.5px solid #f0cfc4;
+  }
+  .lang-row button.on {
+    background: var(--red);
+    color: #fff;
+    border-color: var(--red);
+  }
+  .done {
+    width: 100%;
+    margin-top: 16px;
+    background: linear-gradient(180deg, #e23b3b, #b01622);
+    color: white;
+    padding: 14px;
+  }
+
+  @media (max-width: 380px) {
+    header h1 { font-size: 24px; }
+    .slots { gap: 6px; }
+    .item { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<main class="wrap">
+  <header>
+    <button class="gear" id="openSettings" type="button" aria-label="設定">⚙</button>
+    <div class="head-text">
+      <h1 id="title">🎄 聖誕交換禮物</h1>
+      <p id="partyLine"></p>
+      <p id="subtitle">先把名字放進同一個名單，再分別拉動兩個拉霸</p>
+    </div>
+    <span></span>
+  </header>
+
+  <section class="card">
+    <div class="label"><span id="listLabel">名單</span> <span id="count">0 人</span></div>
+    <form class="row" id="form">
+      <input id="name" type="text" maxlength="12" placeholder="輸入名字，例如：小明" autocomplete="off" enterkeyhint="done" />
+      <button class="add" id="addBtn" type="submit">加入</button>
+    </form>
+    <div class="chips" id="chips"></div>
+    <div class="tools">
+      <button class="ghost" type="button" id="resetNames" disabled>還原開轉前名單</button>
+      <button class="ghost" type="button" id="clear">清空名單</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="slots">
+      <div class="slot">
+        <div class="slot-title give" id="giveTitle">送禮的人</div>
+        <div class="window">
+          <div class="reel" id="giveReel"></div>
+          <div class="frame"></div>
+        </div>
+        <button class="spin give" id="spinGive" type="button">轉送禮</button>
+      </div>
+      <div class="slot">
+        <div class="slot-title take" id="takeTitle">收禮的人</div>
+        <div class="window">
+          <div class="reel" id="takeReel"></div>
+          <div class="frame"></div>
+        </div>
+        <button class="spin take" id="spinTake" type="button">轉收禮</button>
+      </div>
+    </div>
+
+    <p class="odd" id="oddNote" hidden></p>
+    <div class="result" id="result"></div>
+  </section>
+
+  <footer id="footer">名單只存在這台手機的瀏覽器裡，重新整理也不會丟</footer>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h2 id="setTitle">設定</h2>
+    <span class="field" id="langLabel">語言</span>
+    <div class="lang-row">
+      <button type="button" id="langZh" class="on">繁體中文</button>
+      <button type="button" id="langEn">English</button>
+    </div>
+    <label class="check">
+      <input type="checkbox" id="soundOn" checked />
+      <span id="soundLabel">音效</span>
+    </label>
+    <label class="field" id="partyLabel" for="partyInput">派對名稱</label>
+    <input id="partyInput" type="text" maxlength="24" placeholder="例如：辦公室聖誕派對" />
+    <span class="field" id="redeemTitle">兌換碼</span>
+    <p class="hint" id="redeemHint">可在這裡輸入兌換碼。</p>
+    <div class="label"><span id="statusLabel">狀態</span></div>
+    <div id="codeStatus" class="status off">未啟用</div>
+    <form class="row" id="redeemForm">
+      <input id="redeemInput" type="text" maxlength="32" placeholder="輸入兌換碼" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      <button class="redeem-btn" id="redeemBtn" type="submit">兌換</button>
+    </form>
+    <div class="redeem-msg" id="redeemMsg"></div>
+    <ul class="history" id="history"></ul>
+    <button class="done" id="closeSettings" type="button">完成</button>
+  </div>
+</div>
+
+<div class="sheet" id="presetSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="presetTitle">
+    <h2 id="presetTitle">預設配對</h2>
+    <p class="hint" id="presetHint">即使名單裡還沒有這兩人，也可以先設定。兩人都在名單裡時，下一組一定是他們。</p>
+    <label class="field" id="presetGiveLabel" for="presetGiver">送禮的人</label>
+    <input id="presetGiver" type="text" maxlength="24" autocomplete="off" />
+    <label class="field" id="presetTakeLabel" for="presetReceiver">收禮的人</label>
+    <input id="presetReceiver" type="text" maxlength="24" autocomplete="off" />
+    <div class="redeem-msg bad" id="presetErr"></div>
+    <div class="tools">
+      <button class="ghost" id="presetCancel" type="button">取消</button>
+      <button class="add" id="presetSave" type="button">儲存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = "xmas-exchange-names";
+const PREF_KEY = "xmas-exchange-prefs";
+const DRAW_KEY = "xmas-exchange-draws";
+const ROUND_KEY = "xmas-exchange-round";
+const PRESET_KEY = "xmas-exchange-preset";
+const SECRET = "ThomasIsOn9";
+
+const I18N = {
+  "zh-Hant": {
+    title: "🎄 聖誕交換禮物",
+    doc: "聖誕交換禮物",
+    sub: "送禮、收禮都選定後，這兩人會離開名單",
+    list: "名單",
+    people: (n) => n + " 人",
+    placeholder: "輸入名字，例如：小明",
+    dup: "這個名字已經在名單裡",
+    add: "加入",
+    empty: "還沒有名字。至少加入 2 個人才能轉。",
+    remove: "移除",
+    reset: "還原開轉前名單",
+    clear: "清空名單",
+    odd: (name) => "單數人數：剩下的「" + name + "」本輪輪空，不再配對。",
+    giver: "送禮的人",
+    receiver: "收禮的人",
+    spinGive: "轉送禮",
+    spinTake: "轉收禮",
+    gives: "送給",
+    footer: "名單只存在這台手機的瀏覽器裡，重新整理也不會丟",
+    settings: "設定",
+    language: "語言",
+    sound: "音效",
+    party: "派對名稱",
+    partyPh: "例如：辦公室聖誕派對",
+    done: "完成",
+    redeemTitle: "兌換碼",
+    redeemHint: "可在這裡輸入兌換碼。",
+    redeemPh: "輸入兌換碼",
+    redeemBtn: "兌換",
+    status: "狀態",
+    active: "已啟用",
+    inactive: "未啟用",
+    presetTitle: "預設配對",
+    presetHint: "即使名單裡還沒有這兩人，也可以先設定。兩人都在名單裡時，下一組一定是他們。",
+    presetNeed: "請輸入兩個不同的名字。",
+    presetSave: "儲存",
+    presetCancel: "取消"
+  },
+  en: {
+    title: "🎄 Christmas Exchange",
+    doc: "Christmas Exchange",
+    sub: "When giver and receiver are both chosen, both leave the list.",
+    list: "Names",
+    people: (n) => n + (n === 1 ? " person" : " people"),
+    placeholder: "Type a name, e.g. Alex",
+    dup: "That name is already on the list",
+    add: "Add",
+    empty: "No names yet. Add at least 2 people to spin.",
+    remove: "Remove",
+    reset: "Restore pre-spin list",
+    clear: "Clear list",
+    odd: (name) => "Odd number: " + name + " sits out this round and is not paired.",
+    giver: "Giver",
+    receiver: "Receiver",
+    spinGive: "Spin giver",
+    spinTake: "Spin receiver",
+    gives: "gives to",
+    footer: "The list stays in this phone's browser.",
+    settings: "Settings",
+    language: "Language",
+    sound: "Sound",
+    party: "Party name",
+    partyPh: "e.g. Office Christmas party",
+    done: "Done",
+    redeemTitle: "Redeem code",
+    redeemHint: "You can enter a code here.",
+    redeemPh: "Enter a code",
+    redeemBtn: "Redeem",
+    status: "Status",
+    active: "Active",
+    inactive: "Non-active",
+    presetTitle: "Preset pair",
+    presetHint: "You can set this even if the names are not in the list yet. When both are in the list, the next pair must be these two.",
+    presetNeed: "Enter two different names.",
+    presetSave: "Save",
+    presetCancel: "Cancel"
+  }
+};
+
+let prefs = loadPrefs();
+let lang = prefs.lang === "en" ? "en" : "zh-Hant";
+function t() { return I18N[lang]; }
+
+const nameInput = document.getElementById("name");
+const form = document.getElementById("form");
+const chips = document.getElementById("chips");
+const countEl = document.getElementById("count");
+const giveReel = document.getElementById("giveReel");
+const takeReel = document.getElementById("takeReel");
+const spinGive = document.getElementById("spinGive");
+const spinTake = document.getElementById("spinTake");
+const resultEl = document.getElementById("result");
+const historyEl = document.getElementById("history");
+const resetBtn = document.getElementById("resetNames");
+const oddNote = document.getElementById("oddNote");
+const sheet = document.getElementById("sheet");
+const partyInput = document.getElementById("partyInput");
+const soundOn = document.getElementById("soundOn");
+const redeemInput = document.getElementById("redeemInput");
+const redeemMsg = document.getElementById("redeemMsg");
+
+const ITEM = 56;
+let names = load();
+let draws = loadDraws();
+let roundStart = loadRound();
+let pending = { giver: null, receiver: null };
+let shown = { giver: null, receiver: null };
+let preset = loadPreset();
+let forceThisPair = false;
+let giveSpinning = false;
+let takeSpinning = false;
+let lastPair = null;
+let tickTimer = null;
+let audioCtx = null;
+
+function loadPrefs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PREF_KEY) || "{}");
+    return {
+      lang: raw.lang === "en" ? "en" : "zh-Hant",
+      sound: raw.sound !== false,
+      party: typeof raw.party === "string" ? raw.party : ""
+    };
+  } catch {
+    return { lang: "zh-Hant", sound: true, party: "" };
+  }
+}
+function savePrefs() {
+  localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+}
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return Array.isArray(raw) ? raw.filter(n => typeof n === "string" && n.trim()) : [];
+  } catch { return []; }
+}
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(names));
+}
+function loadDraws() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DRAW_KEY) || "[]");
+    return Array.isArray(raw) ? raw.filter(d => d && d.giver && d.receiver) : [];
+  } catch { return []; }
+}
+function saveDraws() {
+  localStorage.setItem(DRAW_KEY, JSON.stringify(draws));
+}
+function loadRound() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ROUND_KEY) || "null");
+    return Array.isArray(raw) ? raw.filter(n => typeof n === "string" && n.trim()) : null;
+  } catch { return null; }
+}
+function saveRound() {
+  if (roundStart && roundStart.length) localStorage.setItem(ROUND_KEY, JSON.stringify(roundStart));
+  else localStorage.removeItem(ROUND_KEY);
+}
+function loadPreset() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PRESET_KEY) || "{}");
+    return {
+      active: raw.active === true,
+      giver: typeof raw.giver === "string" ? raw.giver : "",
+      receiver: typeof raw.receiver === "string" ? raw.receiver : ""
+    };
+  } catch {
+    return { active: false, giver: "", receiver: "" };
+  }
+}
+function savePreset() {
+  localStorage.setItem(PRESET_KEY, JSON.stringify(preset));
+}
+function presetReady() {
+  return preset.active && preset.giver && preset.receiver && preset.giver !== preset.receiver
+    && names.includes(preset.giver) && names.includes(preset.receiver);
+}
+function renderStatus() {
+  const el = document.getElementById("codeStatus");
+  const on = preset.active === true;
+  el.textContent = on ? t().active : t().inactive;
+  el.classList.toggle("on", on);
+  el.classList.toggle("off", !on);
+}
+
+function applyLang() {
+  const s = t();
+  document.documentElement.lang = lang === "en" ? "en" : "zh-Hant";
+  document.title = s.doc;
+  document.getElementById("title").textContent = s.title;
+  document.getElementById("subtitle").textContent = s.sub;
+  document.getElementById("partyLine").textContent = prefs.party;
+  document.getElementById("listLabel").textContent = s.list;
+  document.getElementById("addBtn").textContent = s.add;
+  resetBtn.textContent = s.reset;
+  document.getElementById("clear").textContent = s.clear;
+  document.getElementById("giveTitle").textContent = s.giver;
+  document.getElementById("takeTitle").textContent = s.receiver;
+  document.getElementById("spinGive").textContent = s.spinGive;
+  document.getElementById("spinTake").textContent = s.spinTake;
+  document.getElementById("footer").textContent = s.footer;
+  document.getElementById("setTitle").textContent = s.settings;
+  document.getElementById("langLabel").textContent = s.language;
+  document.getElementById("soundLabel").textContent = s.sound;
+  document.getElementById("partyLabel").textContent = s.party;
+  document.getElementById("closeSettings").textContent = s.done;
+  document.getElementById("redeemTitle").textContent = s.redeemTitle;
+  document.getElementById("redeemHint").textContent = s.redeemHint;
+  document.getElementById("redeemBtn").textContent = s.redeemBtn;
+  document.getElementById("statusLabel").textContent = s.status;
+  document.getElementById("presetTitle").textContent = s.presetTitle;
+  document.getElementById("presetHint").textContent = s.presetHint;
+  document.getElementById("presetGiveLabel").textContent = s.giver;
+  document.getElementById("presetTakeLabel").textContent = s.receiver;
+  document.getElementById("presetSave").textContent = s.presetSave;
+  document.getElementById("presetCancel").textContent = s.presetCancel;
+  renderStatus();
+  document.getElementById("openSettings").setAttribute("aria-label", s.settings);
+  nameInput.placeholder = s.placeholder;
+  partyInput.placeholder = s.partyPh;
+  redeemInput.placeholder = s.redeemPh;
+  document.getElementById("langZh").classList.toggle("on", lang !== "en");
+  document.getElementById("langEn").classList.toggle("on", lang === "en");
+  soundOn.checked = prefs.sound;
+  partyInput.value = prefs.party;
+  renderChips();
+  renderHistory();
+  renderOdd();
+  if (lastPair) showPair(lastPair, false);
+}
+
+function renderChips() {
+  const s = t();
+  countEl.textContent = s.people(names.length);
+  if (!names.length) {
+    chips.innerHTML = `<div class="empty-hint">${escapeHtml(s.empty)}</div>`;
+  } else {
+    chips.innerHTML = names.map((n, i) =>
+      `<span class="chip">${escapeHtml(n)}<button type="button" data-i="${i}" aria-label="${escapeHtml(s.remove)}">×</button></span>`
+    ).join("");
+  }
+  const busy = giveSpinning || takeSpinning;
+  const canSpin = names.length >= 2 && !busy;
+  spinGive.disabled = !canSpin;
+  spinTake.disabled = !canSpin || pending.giver == null;
+  resetBtn.disabled = !roundStart || busy;
+  if (!giveSpinning) paintReel(giveReel, shown.giver);
+  if (!takeSpinning) paintReel(takeReel, shown.receiver);
+}
+
+function renderOdd() {
+  if (names.length === 1 && roundStart) {
+    oddNote.hidden = false;
+    oddNote.textContent = t().odd(names[0]);
+  } else {
+    oddNote.hidden = true;
+    oddNote.textContent = "";
+  }
+}
+
+function indexOfName(name) {
+  if (!name) return null;
+  const i = names.indexOf(name);
+  return i === -1 ? null : i;
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+chips.addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn || giveSpinning || takeSpinning) return;
+  const removed = names.splice(Number(btn.dataset.i), 1)[0];
+  if (pending.giver === removed) pending.giver = null;
+  if (pending.receiver === removed) pending.receiver = null;
+  save();
+  renderChips();
+  renderOdd();
+});
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const value = nameInput.value.trim();
+  if (!value) return;
+  if (names.includes(value)) {
+    nameInput.value = "";
+    nameInput.placeholder = t().dup;
+    blip(180, 0.08);
+    return;
+  }
+  names.push(value);
+  nameInput.value = "";
+  nameInput.placeholder = t().placeholder;
+  blip(520, 0.06);
+  save();
+  renderChips();
+  renderOdd();
+  nameInput.focus();
+});
+
+resetBtn.onclick = () => {
+  if (!roundStart || giveSpinning || takeSpinning) return;
+  names = roundStart.slice();
+  roundStart = null;
+  pending = { giver: null, receiver: null };
+  shown = { giver: null, receiver: null };
+  save();
+  saveRound();
+  lastPair = null;
+  resultEl.classList.remove("show");
+  renderChips();
+  renderOdd();
+  blip(520, 0.06);
+};
+document.getElementById("clear").onclick = () => {
+  if (giveSpinning || takeSpinning) return;
+  names = [];
+  roundStart = null;
+  pending = { giver: null, receiver: null };
+  shown = { giver: null, receiver: null };
+  save();
+  saveRound();
+  renderChips();
+  renderOdd();
+  resultEl.classList.remove("show");
+  lastPair = null;
+  blip(160, 0.05);
+};
+
+function freezeReel(el, name) {
+  const label = escapeHtml(name);
+  el.style.transition = "none";
+  el.innerHTML = `<div class="item">${label}</div><div class="item">${label}</div><div class="item">${label}</div>`;
+  el.style.transform = "translateY(0px)";
+}
+
+function paintReel(el, name) {
+  if (name && names.indexOf(name) === -1) {
+    freezeReel(el, name);
+    return;
+  }
+  buildReel(el, indexOfName(name));
+}
+
+function buildReel(el, selected) {
+  const list = names.length ? names : ["—"];
+  const loops = 12;
+  let html = "";
+  for (let r = 0; r < loops; r++) {
+    list.forEach((n) => { html += `<div class="item">${escapeHtml(n)}</div>`; });
+  }
+  el.style.transition = "none";
+  el.innerHTML = html;
+  const n = list.length;
+  const index = names.length && selected != null ? 2 * n + selected : 0;
+  el.style.transform = `translateY(${-(index - 1) * ITEM}px)`;
+}
+
+function pickIndex(forbidName, forcedName) {
+  if (forcedName && names.includes(forcedName) && forcedName !== forbidName) {
+    return { n: forcedName, i: names.indexOf(forcedName) };
+  }
+  let pool = names.map((n, i) => ({ n, i })).filter(x => x.n !== forbidName);
+  if (!pool.length) pool = names.map((n, i) => ({ n, i }));
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function makeCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  do {
+    code = "";
+    for (let i = 0; i < 6; i++) code += alphabet[Math.floor(Math.random() * alphabet.length)];
+  } while (draws.some(d => d.code === code));
+  return code;
+}
+
+function showPair(pair, reveal) {
+  const s = t();
+  resultEl.innerHTML = `<strong>${escapeHtml(pair.giver)}</strong><span class="arrow">${escapeHtml(s.gives)}</span><strong>${escapeHtml(pair.receiver)}</strong>`;
+  resultEl.classList.add("show");
+  if (reveal) resultEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function renderHistory() {
+  const locale = lang === "en" ? "en" : "zh-Hant";
+  historyEl.innerHTML = draws.map(d => {
+    const time = new Date(d.time).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+    return `<li><span>${escapeHtml(d.giver)} → ${escapeHtml(d.receiver)}</span><span>${time}</span></li>`;
+  }).join("");
+}
+
+function ensureAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || !prefs.sound) return null;
+  if (!audioCtx) audioCtx = new AC();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function blip(freq, gainVal) {
+  const ac = ensureAudio();
+  if (!ac) return;
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = "sine";
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(gainVal, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.12);
+  o.connect(g);
+  g.connect(ac.destination);
+  o.start();
+  o.stop(ac.currentTime + 0.14);
+}
+function startTicks() {
+  stopTicks();
+  let step = 0;
+  tickTimer = setInterval(() => {
+    blip(280 + (step % 4) * 40, 0.045);
+    step++;
+  }, 110);
+}
+function stopTicks() {
+  if (tickTimer) clearInterval(tickTimer);
+  tickTimer = null;
+}
+function playWin() {
+  blip(523, 0.07);
+  setTimeout(() => blip(659, 0.07), 120);
+  setTimeout(() => blip(784, 0.08), 240);
+}
+function playFail() {
+  blip(140, 0.07);
+}
+
+function spinSlot(side) {
+  if (names.length < 2 || giveSpinning || takeSpinning) return;
+  const isGive = side === "give";
+  if (!isGive && !pending.giver) return;
+  if (isGive && !roundStart) {
+    roundStart = names.slice();
+    saveRound();
+  }
+  if (isGive) forceThisPair = presetReady() && Math.random() < (2 / names.length);
+  if (forceThisPair && isGive) pending.receiver = null;
+  if (forceThisPair && !isGive && pending.giver !== preset.giver) {
+    pending.giver = preset.giver;
+    shown.giver = preset.giver;
+    buildReel(giveReel, names.indexOf(preset.giver));
+  }
+  const forced = forceThisPair && presetReady() ? (isGive ? preset.giver : preset.receiver) : null;
+  const chosen = pickIndex(isGive ? pending.receiver : pending.giver, forced);
+  if (isGive) {
+    pending.giver = chosen.n;
+    if (pending.receiver === pending.giver) pending.receiver = null;
+    giveSpinning = true;
+  } else {
+    pending.receiver = chosen.n;
+    takeSpinning = true;
+  }
+  spinGive.disabled = true;
+  spinTake.disabled = true;
+  resetBtn.disabled = true;
+  startTicks();
+
+  const el = isGive ? giveReel : takeReel;
+  if (isGive) shown.giver = null;
+  else shown.receiver = null;
+  buildReel(el, null);
+  const n = names.length;
+  const landAt = (8 * n) + chosen.i;
+  el.style.transition = "none";
+  el.style.transform = `translateY(${ITEM}px)`;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      el.style.transition = "transform 2.4s cubic-bezier(.12,.75,.16,1)";
+      el.style.transform = `translateY(${-(landAt - 1) * ITEM}px)`;
+    });
+  });
+
+  const done = () => {
+    stopTicks();
+    if (isGive) giveSpinning = false;
+    else takeSpinning = false;
+    if (!pending.giver || !pending.receiver || pending.giver === pending.receiver) {
+      if (isGive) shown.giver = pending.giver;
+      else shown.receiver = pending.receiver;
+      blip(660, 0.06);
+      renderChips();
+      return;
+    }
+    const pair = {
+      giver: pending.giver,
+      receiver: pending.receiver,
+      time: Date.now()
+    };
+    shown = { giver: pair.giver, receiver: pair.receiver };
+    names = names.filter(n => n !== pair.giver && n !== pair.receiver);
+    pending = { giver: null, receiver: null };
+    save();
+    lastPair = pair;
+    draws.unshift(pair);
+    saveDraws();
+    showPair(pair, true);
+    renderHistory();
+    renderChips();
+    renderOdd();
+    playWin();
+  };
+  el.addEventListener("transitionend", done, { once: true });
+}
+
+spinGive.addEventListener("click", () => spinSlot("give"));
+spinTake.addEventListener("click", () => spinSlot("take"));
+
+document.getElementById("openSettings").onclick = () => {
+  blip(440, 0.05);
+  sheet.hidden = false;
+};
+document.getElementById("closeSettings").onclick = () => {
+  prefs.party = partyInput.value.trim();
+  prefs.sound = soundOn.checked;
+  savePrefs();
+  document.getElementById("partyLine").textContent = prefs.party;
+  sheet.hidden = true;
+};
+sheet.addEventListener("click", (e) => {
+  if (e.target === sheet) document.getElementById("closeSettings").click();
+});
+document.getElementById("langZh").onclick = () => { lang = "zh-Hant"; prefs.lang = lang; savePrefs(); applyLang(); blip(520, 0.05); };
+document.getElementById("langEn").onclick = () => { lang = "en"; prefs.lang = lang; savePrefs(); applyLang(); blip(520, 0.05); };
+soundOn.addEventListener("change", () => {
+  prefs.sound = soundOn.checked;
+  savePrefs();
+  if (prefs.sound) blip(660, 0.06);
+});
+
+document.getElementById("redeemForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (redeemInput.value.trim() !== SECRET) return;
+  redeemInput.value = "";
+  preset.active = true;
+  savePreset();
+  renderStatus();
+  document.getElementById("presetGiver").value = preset.giver;
+  document.getElementById("presetReceiver").value = preset.receiver;
+  document.getElementById("presetErr").textContent = "";
+  document.getElementById("presetSheet").hidden = false;
+  blip(660, 0.06);
+});
+function cancelPreset() {
+  preset = { active: false, giver: "", receiver: "" };
+  savePreset();
+  renderStatus();
+  document.getElementById("presetGiver").value = "";
+  document.getElementById("presetReceiver").value = "";
+  document.getElementById("presetErr").textContent = "";
+  document.getElementById("presetSheet").hidden = true;
+}
+document.getElementById("presetCancel").onclick = cancelPreset;
+document.getElementById("presetSheet").addEventListener("click", (e) => {
+  if (e.target.id === "presetSheet") cancelPreset();
+});
+document.getElementById("presetSave").onclick = () => {
+  const giver = document.getElementById("presetGiver").value.trim();
+  const receiver = document.getElementById("presetReceiver").value.trim();
+  const err = document.getElementById("presetErr");
+  if (!giver || !receiver || giver === receiver) {
+    err.textContent = t().presetNeed;
+    return;
+  }
+  preset.active = true;
+  preset.giver = giver;
+  preset.receiver = receiver;
+  savePreset();
+  renderStatus();
+  err.textContent = "";
+  document.getElementById("presetSheet").hidden = true;
+  blip(520, 0.06);
+};
+
+function snow() {
+  const root = document.getElementById("snow");
+  const glyphs = ["❄", "✦", "•"];
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement("span");
+    s.className = "flake";
+    s.textContent = glyphs[i % glyphs.length];
+    s.style.left = Math.random() * 100 + "%";
+    s.style.fontSize = (10 + Math.random() * 14) + "px";
+    s.style.animationDuration = (7 + Math.random() * 8) + "s";
+    s.style.animationDelay = (-Math.random() * 10) + "s";
+    s.style.opacity = String(0.35 + Math.random() * 0.6);
+    root.appendChild(s);
+  }
+}
+
+snow();
+applyLang();
+</script>
+</body>
+</html>
