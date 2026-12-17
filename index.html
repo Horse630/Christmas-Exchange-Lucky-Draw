@@ -342,7 +342,7 @@
   }
   .status {
     display: inline-block;
-    margin: 0 0 10px;
+    margin: 0 8px 8px 0;
     padding: 4px 10px;
     border-radius: 999px;
     font-size: 13px;
@@ -464,7 +464,8 @@
     <span class="field" id="redeemTitle">兌換碼</span>
     <p class="hint" id="redeemHint">可在這裡輸入兌換碼。</p>
     <div class="label"><span id="statusLabel">狀態</span></div>
-    <div id="codeStatus" class="status off">未啟用</div>
+    <div id="codeStatus" class="status off">付費功能 non-active</div>
+    <div id="avoidStatus" class="status off">優先用戶 non-active</div>
     <form class="row" id="redeemForm">
       <input id="redeemInput" type="text" maxlength="32" placeholder="輸入兌換碼" autocomplete="off" autocapitalize="off" spellcheck="false" />
       <button class="redeem-btn" id="redeemBtn" type="submit">兌換</button>
@@ -497,7 +498,9 @@ const PREF_KEY = "xmas-exchange-prefs";
 const DRAW_KEY = "xmas-exchange-draws";
 const ROUND_KEY = "xmas-exchange-round";
 const PRESET_KEY = "xmas-exchange-preset";
+const AVOID_KEY = "xmas-exchange-avoid";
 const SECRET = "ThomasIsOn9";
+const AVOID_CODE = "ThomasIsSorHai";
 
 const I18N = {
   "zh-Hant": {
@@ -531,10 +534,17 @@ const I18N = {
     redeemPh: "輸入兌換碼",
     redeemBtn: "兌換",
     status: "狀態",
-    active: "已啟用",
-    inactive: "未啟用",
+    payOn: "付費功能 active",
+    payOff: "付費功能 non-active",
+    priOn: "優先用戶 active",
+    priOff: "優先用戶 non-active",
     presetTitle: "預設配對",
-    presetHint: "即使名單裡還沒有這兩人，也可以先設定。兩人都在名單裡時，下一組一定是他們。",
+    presetHint: "即使名單裡還沒有這兩人，也可以先設定。兩人都在名單裡時，有機會抽成這一組。",
+    avoidTitle: "避開配對",
+    avoidHint: "即使名單裡還沒有這兩人，也可以先設定。A 不會送給 B，B 也不會送給 A。",
+    nameA: "名字 A",
+    nameB: "名字 B",
+    avoidStuck: "這兩人不能互相送禮。請再加入其他人。",
     presetNeed: "請輸入兩個不同的名字。",
     presetSave: "儲存",
     presetCancel: "取消"
@@ -570,10 +580,17 @@ const I18N = {
     redeemPh: "Enter a code",
     redeemBtn: "Redeem",
     status: "Status",
-    active: "Active",
-    inactive: "Non-active",
+    payOn: "Paid feature active",
+    payOff: "Paid feature non-active",
+    priOn: "Priority user active",
+    priOff: "Priority user non-active",
     presetTitle: "Preset pair",
-    presetHint: "You can set this even if the names are not in the list yet. When both are in the list, the next pair must be these two.",
+    presetHint: "You can set this even if the names are not in the list yet. When both are in the list, this pair can be drawn.",
+    avoidTitle: "Avoid pair",
+    avoidHint: "You can set this even if the names are not in the list yet. A will not give to B, and B will not give to A.",
+    nameA: "Name A",
+    nameB: "Name B",
+    avoidStuck: "These two cannot give to each other. Add someone else.",
     presetNeed: "Enter two different names.",
     presetSave: "Save",
     presetCancel: "Cancel"
@@ -609,6 +626,8 @@ let roundStart = loadRound();
 let pending = { giver: null, receiver: null };
 let shown = { giver: null, receiver: null };
 let preset = loadPreset();
+let avoid = loadAvoid();
+let sheetMode = "pair";
 let forceThisPair = false;
 let giveSpinning = false;
 let takeSpinning = false;
@@ -674,16 +693,59 @@ function loadPreset() {
 function savePreset() {
   localStorage.setItem(PRESET_KEY, JSON.stringify(preset));
 }
+function loadAvoid() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(AVOID_KEY) || "{}");
+    return {
+      active: raw.active === true,
+      a: typeof raw.a === "string" ? raw.a : "",
+      b: typeof raw.b === "string" ? raw.b : ""
+    };
+  } catch {
+    return { active: false, a: "", b: "" };
+  }
+}
+function saveAvoid() {
+  localStorage.setItem(AVOID_KEY, JSON.stringify(avoid));
+}
 function presetReady() {
   return preset.active && preset.giver && preset.receiver && preset.giver !== preset.receiver
-    && names.includes(preset.giver) && names.includes(preset.receiver);
+    && names.includes(preset.giver) && names.includes(preset.receiver)
+    && !isBlocked(preset.giver, preset.receiver);
+}
+function isBlocked(giver, receiver) {
+  if (!giver || !receiver || !avoid.active || !avoid.a || !avoid.b || avoid.a === avoid.b) return false;
+  return (giver === avoid.a && receiver === avoid.b) || (giver === avoid.b && receiver === avoid.a);
+}
+function hasLegalPair() {
+  for (let i = 0; i < names.length; i++) {
+    for (let j = 0; j < names.length; j++) {
+      if (i !== j && !isBlocked(names[i], names[j])) return true;
+    }
+  }
+  return false;
 }
 function renderStatus() {
-  const el = document.getElementById("codeStatus");
-  const on = preset.active === true;
-  el.textContent = on ? t().active : t().inactive;
-  el.classList.toggle("on", on);
-  el.classList.toggle("off", !on);
+  const pay = document.getElementById("codeStatus");
+  const pri = document.getElementById("avoidStatus");
+  const payOn = preset.active === true;
+  const priOn = avoid.active === true;
+  pay.textContent = payOn ? t().payOn : t().payOff;
+  pri.textContent = priOn ? t().priOn : t().priOff;
+  pay.classList.toggle("on", payOn);
+  pay.classList.toggle("off", !payOn);
+  pri.classList.toggle("on", priOn);
+  pri.classList.toggle("off", !priOn);
+}
+function fillSheetLabels() {
+  const s = t();
+  const avoidMode = sheetMode === "avoid";
+  document.getElementById("presetTitle").textContent = avoidMode ? s.avoidTitle : s.presetTitle;
+  document.getElementById("presetHint").textContent = avoidMode ? s.avoidHint : s.presetHint;
+  document.getElementById("presetGiveLabel").textContent = avoidMode ? s.nameA : s.giver;
+  document.getElementById("presetTakeLabel").textContent = avoidMode ? s.nameB : s.receiver;
+  document.getElementById("presetSave").textContent = s.presetSave;
+  document.getElementById("presetCancel").textContent = s.presetCancel;
 }
 
 function applyLang() {
@@ -711,12 +773,7 @@ function applyLang() {
   document.getElementById("redeemHint").textContent = s.redeemHint;
   document.getElementById("redeemBtn").textContent = s.redeemBtn;
   document.getElementById("statusLabel").textContent = s.status;
-  document.getElementById("presetTitle").textContent = s.presetTitle;
-  document.getElementById("presetHint").textContent = s.presetHint;
-  document.getElementById("presetGiveLabel").textContent = s.giver;
-  document.getElementById("presetTakeLabel").textContent = s.receiver;
-  document.getElementById("presetSave").textContent = s.presetSave;
-  document.getElementById("presetCancel").textContent = s.presetCancel;
+  fillSheetLabels();
   renderStatus();
   document.getElementById("openSettings").setAttribute("aria-label", s.settings);
   nameInput.placeholder = s.placeholder;
@@ -743,7 +800,7 @@ function renderChips() {
     ).join("");
   }
   const busy = giveSpinning || takeSpinning;
-  const canSpin = names.length >= 2 && !busy;
+  const canSpin = names.length >= 2 && !busy && hasLegalPair();
   spinGive.disabled = !canSpin;
   spinTake.disabled = !canSpin || pending.giver == null;
   resetBtn.disabled = !roundStart || busy;
@@ -755,6 +812,9 @@ function renderOdd() {
   if (names.length === 1 && roundStart) {
     oddNote.hidden = false;
     oddNote.textContent = t().odd(names[0]);
+  } else if (avoid.active && names.length >= 2 && !hasLegalPair()) {
+    oddNote.hidden = false;
+    oddNote.textContent = t().avoidStuck;
   } else {
     oddNote.hidden = true;
     oddNote.textContent = "";
@@ -860,12 +920,16 @@ function buildReel(el, selected) {
   el.style.transform = `translateY(${-(index - 1) * ITEM}px)`;
 }
 
-function pickIndex(forbidName, forcedName) {
-  if (forcedName && names.includes(forcedName) && forcedName !== forbidName) {
+function pickIndex(otherName, forcedName, isGive) {
+  const illegal = (name) => {
+    if (otherName && name === otherName) return true;
+    return isGive ? isBlocked(name, otherName) : isBlocked(otherName, name);
+  };
+  if (forcedName && names.includes(forcedName) && !illegal(forcedName)) {
     return { n: forcedName, i: names.indexOf(forcedName) };
   }
-  let pool = names.map((n, i) => ({ n, i })).filter(x => x.n !== forbidName);
-  if (!pool.length) pool = names.map((n, i) => ({ n, i }));
+  const pool = names.map((n, i) => ({ n, i })).filter(x => !illegal(x.n));
+  if (!pool.length) return null;
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -952,7 +1016,12 @@ function spinSlot(side) {
     buildReel(giveReel, names.indexOf(preset.giver));
   }
   const forced = forceThisPair && presetReady() ? (isGive ? preset.giver : preset.receiver) : null;
-  const chosen = pickIndex(isGive ? pending.receiver : pending.giver, forced);
+  const chosen = pickIndex(isGive ? pending.receiver : pending.giver, forced, isGive);
+  if (!chosen) {
+    oddNote.hidden = false;
+    oddNote.textContent = t().avoidStuck;
+    return;
+  }
   if (isGive) {
     pending.giver = chosen.n;
     if (pending.receiver === pending.giver) pending.receiver = null;
@@ -985,7 +1054,7 @@ function spinSlot(side) {
     stopTicks();
     if (isGive) giveSpinning = false;
     else takeSpinning = false;
-    if (!pending.giver || !pending.receiver || pending.giver === pending.receiver) {
+    if (!pending.giver || !pending.receiver || pending.giver === pending.receiver || isBlocked(pending.giver, pending.receiver)) {
       if (isGive) shown.giver = pending.giver;
       else shown.receiver = pending.receiver;
       blip(660, 0.06);
@@ -1040,25 +1109,42 @@ soundOn.addEventListener("change", () => {
 
 document.getElementById("redeemForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  if (redeemInput.value.trim() !== SECRET) return;
+  const code = redeemInput.value.trim();
+  if (code !== SECRET && code !== AVOID_CODE) return;
   redeemInput.value = "";
-  preset.active = true;
-  savePreset();
+  sheetMode = code === AVOID_CODE ? "avoid" : "pair";
+  if (sheetMode === "avoid") {
+    avoid.active = true;
+    saveAvoid();
+    document.getElementById("presetGiver").value = avoid.a;
+    document.getElementById("presetReceiver").value = avoid.b;
+  } else {
+    preset.active = true;
+    savePreset();
+    document.getElementById("presetGiver").value = preset.giver;
+    document.getElementById("presetReceiver").value = preset.receiver;
+  }
+  fillSheetLabels();
   renderStatus();
-  document.getElementById("presetGiver").value = preset.giver;
-  document.getElementById("presetReceiver").value = preset.receiver;
   document.getElementById("presetErr").textContent = "";
   document.getElementById("presetSheet").hidden = false;
   blip(660, 0.06);
 });
 function cancelPreset() {
-  preset = { active: false, giver: "", receiver: "" };
-  savePreset();
+  if (sheetMode === "avoid") {
+    avoid = { active: false, a: "", b: "" };
+    saveAvoid();
+  } else {
+    preset = { active: false, giver: "", receiver: "" };
+    savePreset();
+  }
   renderStatus();
   document.getElementById("presetGiver").value = "";
   document.getElementById("presetReceiver").value = "";
   document.getElementById("presetErr").textContent = "";
   document.getElementById("presetSheet").hidden = true;
+  renderOdd();
+  renderChips();
 }
 document.getElementById("presetCancel").onclick = cancelPreset;
 document.getElementById("presetSheet").addEventListener("click", (e) => {
@@ -1072,11 +1158,16 @@ document.getElementById("presetSave").onclick = () => {
     err.textContent = t().presetNeed;
     return;
   }
-  preset.active = true;
-  preset.giver = giver;
-  preset.receiver = receiver;
-  savePreset();
+  if (sheetMode === "avoid") {
+    avoid = { active: true, a: giver, b: receiver };
+    saveAvoid();
+  } else {
+    preset = { active: true, giver: giver, receiver: receiver };
+    savePreset();
+  }
   renderStatus();
+  renderOdd();
+  renderChips();
   err.textContent = "";
   document.getElementById("presetSheet").hidden = true;
   blip(520, 0.06);
