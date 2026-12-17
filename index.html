@@ -711,16 +711,32 @@ function saveAvoid() {
 function presetReady() {
   return preset.active && preset.giver && preset.receiver && preset.giver !== preset.receiver
     && names.includes(preset.giver) && names.includes(preset.receiver)
-    && !isBlocked(preset.giver, preset.receiver);
+    && !pairForbidden(preset.giver, preset.receiver);
+}
+function avoidBothInPool() {
+  return avoid.active && avoid.a && avoid.b && avoid.a !== avoid.b
+    && names.includes(avoid.a) && names.includes(avoid.b);
 }
 function isBlocked(giver, receiver) {
-  if (!giver || !receiver || !avoid.active || !avoid.a || !avoid.b || avoid.a === avoid.b) return false;
+  if (!giver || !receiver || !avoidBothInPool()) return false;
   return (giver === avoid.a && receiver === avoid.b) || (giver === avoid.b && receiver === avoid.a);
+}
+function leavesOnlyAvoid(giver, receiver) {
+  if (!avoidBothInPool() || !giver || !receiver || giver === receiver) return false;
+  if (names.length !== 4 && names.length !== 3) return false;
+  const rest = names.filter(n => n !== giver && n !== receiver);
+  if (names.length === 4) return rest.length === 2 && rest.includes(avoid.a) && rest.includes(avoid.b);
+  const outsider = names.find(n => n !== avoid.a && n !== avoid.b);
+  return outsider && giver !== outsider && receiver !== outsider;
+}
+function pairForbidden(giver, receiver) {
+  if (!giver || !receiver || giver === receiver) return true;
+  return isBlocked(giver, receiver) || leavesOnlyAvoid(giver, receiver);
 }
 function hasLegalPair() {
   for (let i = 0; i < names.length; i++) {
     for (let j = 0; j < names.length; j++) {
-      if (i !== j && !isBlocked(names[i], names[j])) return true;
+      if (!pairForbidden(names[i], names[j])) return true;
     }
   }
   return false;
@@ -923,7 +939,11 @@ function buildReel(el, selected) {
 function pickIndex(otherName, forcedName, isGive) {
   const illegal = (name) => {
     if (otherName && name === otherName) return true;
-    return isGive ? isBlocked(name, otherName) : isBlocked(otherName, name);
+    const giver = isGive ? name : otherName;
+    const receiver = isGive ? otherName : name;
+    if (giver && receiver && pairForbidden(giver, receiver)) return true;
+    if (isGive && !otherName) return !names.some(r => r !== name && !pairForbidden(name, r));
+    return false;
   };
   if (forcedName && names.includes(forcedName) && !illegal(forcedName)) {
     return { n: forcedName, i: names.indexOf(forcedName) };
@@ -1054,7 +1074,7 @@ function spinSlot(side) {
     stopTicks();
     if (isGive) giveSpinning = false;
     else takeSpinning = false;
-    if (!pending.giver || !pending.receiver || pending.giver === pending.receiver || isBlocked(pending.giver, pending.receiver)) {
+    if (!pending.giver || !pending.receiver || pairForbidden(pending.giver, pending.receiver)) {
       if (isGive) shown.giver = pending.giver;
       else shown.receiver = pending.receiver;
       blip(660, 0.06);
