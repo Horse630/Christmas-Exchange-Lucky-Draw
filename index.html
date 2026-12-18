@@ -167,6 +167,31 @@
   }
   .empty-hint { color: var(--muted); font-size: 14px; padding: 8px 2px; }
 
+  .pools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .pool {
+    background: #fff;
+    border: 1px solid #f0d7cb;
+    border-radius: 16px;
+    padding: 10px;
+    min-width: 0;
+  }
+  .pool.give { border-top: 3px solid var(--red); }
+  .pool.take { border-top: 3px solid var(--green); }
+  .pool-label { margin-bottom: 8px; }
+  .pool .slot-title { text-align: left; margin-bottom: 0; }
+  .mini-count { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .pool .chips { margin-top: 0; min-height: 36px; }
+  .chip-name { min-width: 0; overflow-wrap: anywhere; }
+  .pool-add { margin-top: 8px; }
+  .pool-add input[type="text"] { padding: 10px; font-size: 14px; }
+  .pool-add .add { padding: 0 12px; font-size: 14px; }
+  .pool-add .add.take { background: var(--green); }
+
   .tools {
     display: flex;
     gap: 8px;
@@ -341,17 +366,31 @@
     box-shadow: var(--shadow);
   }
   .status {
-    display: inline-block;
-    margin: 0 8px 8px 0;
-    padding: 4px 10px;
-    border-radius: 999px;
+    display: block;
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    border-radius: 14px;
     font-size: 13px;
     font-weight: 800;
+    line-height: 1.45;
   }
   .status.on { background: #e5f6ec; color: var(--green); }
   .status.off { background: #f6e8e6; color: var(--muted); }
   #presetSheet { z-index: 7; }
   #presetSave { padding: 12px 18px; }
+  .pair-list { margin-bottom: 8px; }
+  .pair-list:empty { display: none; }
+  .pair-list li b { color: var(--red-deep); margin-right: 6px; }
+  .pair-list button {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #f7e6df;
+    color: var(--red-deep);
+    padding: 0;
+    line-height: 26px;
+    flex: none;
+  }
 
   .odd {
     margin: 10px 0 0;
@@ -391,6 +430,7 @@
     header h1 { font-size: 24px; }
     .slots { gap: 6px; }
     .item { font-size: 17px; }
+    .pools { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -402,18 +442,36 @@
     <div class="head-text">
       <h1 id="title">🎄 聖誕交換禮物</h1>
       <p id="partyLine"></p>
-      <p id="subtitle">先把名字放進同一個名單，再分別拉動兩個拉霸</p>
+      <p id="subtitle">送出的人離開送禮名單，收到的人還要再送禮</p>
     </div>
     <span></span>
   </header>
 
   <section class="card">
-    <div class="label"><span id="listLabel">名單</span> <span id="count">0 人</span></div>
+    <div class="label"><span id="listLabel">兩個名單</span> <span id="count">送禮 0 · 收禮 0</span></div>
+    <p class="hint" id="bothHint">上面加入的名字會同時放進兩個名單。</p>
     <form class="row" id="form">
-      <input id="name" type="text" maxlength="12" placeholder="輸入名字，例如：小明" autocomplete="off" enterkeyhint="done" />
-      <button class="add" id="addBtn" type="submit">加入</button>
+      <input id="name" type="text" maxlength="12" placeholder="輸入名字，加入兩邊" autocomplete="off" enterkeyhint="done" />
+      <button class="add" id="addBtn" type="submit">加入兩邊</button>
     </form>
-    <div class="chips" id="chips"></div>
+    <div class="pools" id="pools">
+      <div class="pool give">
+        <div class="label pool-label"><span class="slot-title give" id="givePoolLabel">送禮名單</span> <span class="mini-count" id="giveCount">0</span></div>
+        <div class="chips" id="giverChips"></div>
+        <form class="row pool-add" id="giverForm">
+          <input id="giverName" type="text" maxlength="12" placeholder="只加入送禮名單" autocomplete="off" enterkeyhint="done" />
+          <button class="add" id="addGiverBtn" type="submit">加入</button>
+        </form>
+      </div>
+      <div class="pool take">
+        <div class="label pool-label"><span class="slot-title take" id="takePoolLabel">收禮名單</span> <span class="mini-count" id="takeCount">0</span></div>
+        <div class="chips" id="receiverChips"></div>
+        <form class="row pool-add" id="receiverForm">
+          <input id="receiverName" type="text" maxlength="12" placeholder="只加入收禮名單" autocomplete="off" enterkeyhint="done" />
+          <button class="add take" id="addReceiverBtn" type="submit">加入</button>
+        </form>
+      </div>
+    </div>
     <div class="tools">
       <button class="ghost" type="button" id="resetNames" disabled>還原開轉前名單</button>
       <button class="ghost" type="button" id="clear">清空名單</button>
@@ -444,7 +502,7 @@
     <div class="result" id="result"></div>
   </section>
 
-  <footer id="footer">名單只存在這台手機的瀏覽器裡，重新整理也不會丟</footer>
+  <footer id="footer">兩個名單只存在這台手機的瀏覽器裡，重新整理也不會丟</footer>
 </main>
 
 <div class="sheet" id="sheet" hidden>
@@ -479,16 +537,20 @@
 <div class="sheet" id="presetSheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="presetTitle">
     <h2 id="presetTitle">預設配對</h2>
-    <p class="hint" id="presetHint">即使名單裡還沒有這兩人，也可以先設定。兩人都在名單裡時，下一組一定是他們。</p>
-    <label class="field" id="presetGiveLabel" for="presetGiver">送禮的人</label>
-    <input id="presetGiver" type="text" maxlength="24" autocomplete="off" />
-    <label class="field" id="presetTakeLabel" for="presetReceiver">收禮的人</label>
-    <input id="presetReceiver" type="text" maxlength="24" autocomplete="off" />
-    <div class="redeem-msg bad" id="presetErr"></div>
-    <div class="tools">
-      <button class="ghost" id="presetCancel" type="button">取消</button>
-      <button class="add" id="presetSave" type="button">儲存</button>
-    </div>
+    <p class="hint" id="presetHint">最多 26 組。2 組顯示 Active B，4 組顯示 Active D。即使人還不在名單裡也可以先設定。</p>
+    <p class="hint" id="presetCount">0 / 26</p>
+    <ul class="history pair-list" id="presetList"></ul>
+    <form id="presetForm">
+      <label class="field" id="presetGiveLabel" for="presetGiver">送禮的人</label>
+      <input id="presetGiver" type="text" maxlength="24" autocomplete="off" />
+      <label class="field" id="presetTakeLabel" for="presetReceiver">收禮的人</label>
+      <input id="presetReceiver" type="text" maxlength="24" autocomplete="off" />
+      <div class="redeem-msg bad" id="presetErr"></div>
+      <div class="tools">
+        <button class="ghost" id="presetCancel" type="button">關閉</button>
+        <button class="add" id="presetSave" type="submit">加入</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -499,6 +561,7 @@ const DRAW_KEY = "xmas-exchange-draws";
 const ROUND_KEY = "xmas-exchange-round";
 const PRESET_KEY = "xmas-exchange-preset";
 const AVOID_KEY = "xmas-exchange-avoid";
+const MAX_PAIRS = 26;
 const SECRET = "ThomasIsOn9";
 const AVOID_CODE = "ThomasIsSorHai";
 
@@ -506,13 +569,26 @@ const I18N = {
   "zh-Hant": {
     title: "🎄 聖誕交換禮物",
     doc: "聖誕交換禮物",
-    sub: "送禮、收禮都選定後，這兩人會離開名單",
-    list: "名單",
+    sub: "送出的人離開送禮名單，收到的人還要再送禮",
+    list: "兩個名單",
+    bothHint: "上面加入的名字會同時放進兩個名單。",
+    addBoth: "加入兩邊",
+    bothPh: "輸入名字，加入兩邊",
+    giverPool: "送禮名單",
+    receiverPool: "收禮名單",
+    givePh: "只加入送禮名單",
+    takePh: "只加入收禮名單",
+    emptyGive: "送禮名單是空的",
+    emptyTake: "收禮名單是空的",
+    counts: (g, r) => "送禮 " + g + " · 收禮 " + r,
     people: (n) => n + " 人",
     placeholder: "輸入名字，例如：小明",
-    dup: "這個名字已經在名單裡",
+    dup: "這個名字已經在這個名單裡",
+    dupBoth: "兩個名單裡都已經有這個名字",
     add: "加入",
     empty: "還沒有名字。至少加入 2 個人才能轉。",
+    stuck: "現在沒有可以配對的組合。",
+    self: "同一個人不能送給自己。",
     remove: "移除",
     reset: "還原開轉前名單",
     clear: "清空名單",
@@ -522,7 +598,7 @@ const I18N = {
     spinGive: "轉送禮",
     spinTake: "轉收禮",
     gives: "送給",
-    footer: "名單只存在這台手機的瀏覽器裡，重新整理也不會丟",
+    footer: "兩個名單只存在這台手機的瀏覽器裡，重新整理也不會丟",
     settings: "設定",
     language: "語言",
     sound: "音效",
@@ -534,31 +610,47 @@ const I18N = {
     redeemPh: "輸入兌換碼",
     redeemBtn: "兌換",
     status: "狀態",
-    payOn: "付費功能 active",
+    payOn: "付費功能",
     payOff: "付費功能 non-active",
-    priOn: "優先用戶 active",
+    priOn: "優先用戶",
     priOff: "優先用戶 non-active",
     presetTitle: "預設配對",
-    presetHint: "即使名單裡還沒有這兩人，也可以先設定。兩人都在名單裡時，有機會抽成這一組。",
+    presetHint: "最多 26 組。2 組顯示 Active B，4 組顯示 Active D。即使人還不在名單裡也可以先設定。名單裡有的話，較前的一組會優先被抽中。",
     avoidTitle: "避開配對",
-    avoidHint: "即使名單裡還沒有這兩人，也可以先設定。A 不會送給 B，B 也不會送給 A。",
+    avoidHint: "最多 26 組。2 組顯示 Active B，4 組顯示 Active D。A 不會送給 B，B 也不會送給 A。",
     nameA: "名字 A",
     nameB: "名字 B",
     avoidStuck: "這兩人不能互相送禮。請再加入其他人。",
     presetNeed: "請輸入兩個不同的名字。",
-    presetSave: "儲存",
-    presetCancel: "取消"
+    presetSave: "加入",
+    presetCancel: "關閉",
+    pairCount: (n) => n + " / 26",
+    pairFull: "最多 26 組。",
+    pairDup: "這一組已經在裡面。"
   },
   en: {
     title: "🎄 Christmas Exchange",
     doc: "Christmas Exchange",
-    sub: "When giver and receiver are both chosen, both leave the list.",
-    list: "Names",
+    sub: "Whoever gives leaves the giver list. Whoever receives still has to give.",
+    list: "Two lists",
+    bothHint: "A name added here goes into both lists.",
+    addBoth: "Add both",
+    bothPh: "Name for both lists",
+    giverPool: "Giver list",
+    receiverPool: "Receiver list",
+    givePh: "Add a giver",
+    takePh: "Add a receiver",
+    emptyGive: "No givers yet",
+    emptyTake: "No receivers yet",
+    counts: (g, r) => "Give " + g + " · Receive " + r,
     people: (n) => n + (n === 1 ? " person" : " people"),
     placeholder: "Type a name, e.g. Alex",
-    dup: "That name is already on the list",
+    dup: "That name is already on this list",
+    dupBoth: "That name is already on both lists",
     add: "Add",
     empty: "No names yet. Add at least 2 people to spin.",
+    stuck: "There is no valid pair right now.",
+    self: "A person cannot give to themselves.",
     remove: "Remove",
     reset: "Restore pre-spin list",
     clear: "Clear list",
@@ -568,7 +660,7 @@ const I18N = {
     spinGive: "Spin giver",
     spinTake: "Spin receiver",
     gives: "gives to",
-    footer: "The list stays in this phone's browser.",
+    footer: "Both lists stay in this phone's browser.",
     settings: "Settings",
     language: "Language",
     sound: "Sound",
@@ -580,20 +672,23 @@ const I18N = {
     redeemPh: "Enter a code",
     redeemBtn: "Redeem",
     status: "Status",
-    payOn: "Paid feature active",
+    payOn: "Paid feature",
     payOff: "Paid feature non-active",
-    priOn: "Priority user active",
+    priOn: "Priority user",
     priOff: "Priority user non-active",
     presetTitle: "Preset pair",
-    presetHint: "You can set this even if the names are not in the list yet. When both are in the list, this pair can be drawn.",
+    presetHint: "Up to 26 pairs. 2 pairs show Active B, and 4 pairs show Active D. You can set them before the names are in the lists. An earlier pair is drawn first.",
     avoidTitle: "Avoid pair",
-    avoidHint: "You can set this even if the names are not in the list yet. A will not give to B, and B will not give to A.",
+    avoidHint: "Up to 26 pairs. 2 pairs show Active B, and 4 pairs show Active D. A will not give to B, and B will not give to A.",
     nameA: "Name A",
     nameB: "Name B",
     avoidStuck: "These two cannot give to each other. Add someone else.",
     presetNeed: "Enter two different names.",
-    presetSave: "Save",
-    presetCancel: "Cancel"
+    presetSave: "Add",
+    presetCancel: "Close",
+    pairCount: (n) => n + " / 26",
+    pairFull: "26 pairs is the maximum.",
+    pairDup: "That pair is already saved."
   }
 };
 
@@ -602,9 +697,18 @@ let lang = prefs.lang === "en" ? "en" : "zh-Hant";
 function t() { return I18N[lang]; }
 
 const nameInput = document.getElementById("name");
+const giverNameInput = document.getElementById("giverName");
+const receiverNameInput = document.getElementById("receiverName");
 const form = document.getElementById("form");
-const chips = document.getElementById("chips");
+const giverChips = document.getElementById("giverChips");
+const receiverChips = document.getElementById("receiverChips");
 const countEl = document.getElementById("count");
+const giveCountEl = document.getElementById("giveCount");
+const takeCountEl = document.getElementById("takeCount");
+const addBtn = document.getElementById("addBtn");
+const addGiverBtn = document.getElementById("addGiverBtn");
+const addReceiverBtn = document.getElementById("addReceiverBtn");
+const clearBtn = document.getElementById("clear");
 const giveReel = document.getElementById("giveReel");
 const takeReel = document.getElementById("takeReel");
 const spinGive = document.getElementById("spinGive");
@@ -620,7 +724,9 @@ const redeemInput = document.getElementById("redeemInput");
 const redeemMsg = document.getElementById("redeemMsg");
 
 const ITEM = 56;
-let names = load();
+let loadedPools = load();
+let givers = loadedPools.givers;
+let receivers = loadedPools.receivers;
 let draws = loadDraws();
 let roundStart = loadRound();
 let pending = { giver: null, receiver: null };
@@ -628,7 +734,7 @@ let shown = { giver: null, receiver: null };
 let preset = loadPreset();
 let avoid = loadAvoid();
 let sheetMode = "pair";
-let forceThisPair = false;
+let forcePair = null;
 let giveSpinning = false;
 let takeSpinning = false;
 let lastPair = null;
@@ -650,14 +756,26 @@ function loadPrefs() {
 function savePrefs() {
   localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
 }
+function cleanList(arr) {
+  return Array.isArray(arr) ? arr.filter(n => typeof n === "string" && n.trim()) : [];
+}
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || "[]");
-    return Array.isArray(raw) ? raw.filter(n => typeof n === "string" && n.trim()) : [];
-  } catch { return []; }
+    if (Array.isArray(raw)) {
+      const list = cleanList(raw);
+      return { givers: list.slice(), receivers: list.slice() };
+    }
+    return {
+      givers: cleanList(raw && raw.givers),
+      receivers: cleanList(raw && raw.receivers)
+    };
+  } catch {
+    return { givers: [], receivers: [] };
+  }
 }
 function save() {
-  localStorage.setItem(KEY, JSON.stringify(names));
+  localStorage.setItem(KEY, JSON.stringify({ givers, receivers }));
 }
 function loadDraws() {
   try {
@@ -671,23 +789,52 @@ function saveDraws() {
 function loadRound() {
   try {
     const raw = JSON.parse(localStorage.getItem(ROUND_KEY) || "null");
-    return Array.isArray(raw) ? raw.filter(n => typeof n === "string" && n.trim()) : null;
+    if (Array.isArray(raw)) {
+      const list = cleanList(raw);
+      return list.length ? { givers: list.slice(), receivers: list.slice() } : null;
+    }
+    if (raw && (Array.isArray(raw.givers) || Array.isArray(raw.receivers))) {
+      const g = cleanList(raw.givers);
+      const r = cleanList(raw.receivers);
+      return (g.length || r.length) ? { givers: g, receivers: r } : null;
+    }
+    return null;
   } catch { return null; }
 }
 function saveRound() {
-  if (roundStart && roundStart.length) localStorage.setItem(ROUND_KEY, JSON.stringify(roundStart));
-  else localStorage.removeItem(ROUND_KEY);
+  if (roundStart && (roundStart.givers.length || roundStart.receivers.length)) {
+    localStorage.setItem(ROUND_KEY, JSON.stringify(roundStart));
+  } else localStorage.removeItem(ROUND_KEY);
+}
+function pairLetter(i) {
+  return String.fromCharCode(65 + i);
+}
+function cleanPair(raw, leftKey, rightKey) {
+  if (!raw) return null;
+  const left = typeof raw[leftKey] === "string" ? raw[leftKey].trim() : "";
+  const right = typeof raw[rightKey] === "string" ? raw[rightKey].trim() : "";
+  if (!left || !right || left === right) return null;
+  return { [leftKey]: left, [rightKey]: right };
+}
+function loadPairList(raw, leftKey, rightKey) {
+  const list = [];
+  if (raw && Array.isArray(raw.pairs)) {
+    raw.pairs.forEach(item => {
+      const pair = cleanPair(item, leftKey, rightKey);
+      if (pair) list.push(pair);
+    });
+  } else {
+    const pair = cleanPair(raw, leftKey, rightKey);
+    if (pair && raw && raw.active === true) list.push(pair);
+  }
+  return list.slice(0, MAX_PAIRS);
 }
 function loadPreset() {
   try {
     const raw = JSON.parse(localStorage.getItem(PRESET_KEY) || "{}");
-    return {
-      active: raw.active === true,
-      giver: typeof raw.giver === "string" ? raw.giver : "",
-      receiver: typeof raw.receiver === "string" ? raw.receiver : ""
-    };
+    return { pairs: loadPairList(raw, "giver", "receiver") };
   } catch {
-    return { active: false, giver: "", receiver: "" };
+    return { pairs: [] };
   }
 }
 function savePreset() {
@@ -696,58 +843,56 @@ function savePreset() {
 function loadAvoid() {
   try {
     const raw = JSON.parse(localStorage.getItem(AVOID_KEY) || "{}");
-    return {
-      active: raw.active === true,
-      a: typeof raw.a === "string" ? raw.a : "",
-      b: typeof raw.b === "string" ? raw.b : ""
-    };
+    return { pairs: loadPairList(raw, "a", "b") };
   } catch {
-    return { active: false, a: "", b: "" };
+    return { pairs: [] };
   }
 }
 function saveAvoid() {
   localStorage.setItem(AVOID_KEY, JSON.stringify(avoid));
 }
-function presetReady() {
-  return preset.active && preset.giver && preset.receiver && preset.giver !== preset.receiver
-    && names.includes(preset.giver) && names.includes(preset.receiver)
-    && !pairForbidden(preset.giver, preset.receiver);
-}
-function avoidBothInPool() {
-  return avoid.active && avoid.a && avoid.b && avoid.a !== avoid.b
-    && names.includes(avoid.a) && names.includes(avoid.b);
+function readyPresets() {
+  return preset.pairs.filter(p =>
+    givers.includes(p.giver) && receivers.includes(p.receiver) && !pairForbidden(p.giver, p.receiver)
+  );
 }
 function isBlocked(giver, receiver) {
-  if (!giver || !receiver || !avoidBothInPool()) return false;
-  return (giver === avoid.a && receiver === avoid.b) || (giver === avoid.b && receiver === avoid.a);
+  if (!giver || !receiver) return false;
+  return avoid.pairs.some(p =>
+    (giver === p.a && receiver === p.b) || (giver === p.b && receiver === p.a)
+  );
 }
 function leavesOnlyAvoid(giver, receiver) {
-  if (!avoidBothInPool() || !giver || !receiver || giver === receiver) return false;
-  if (names.length !== 4 && names.length !== 3) return false;
-  const rest = names.filter(n => n !== giver && n !== receiver);
-  if (names.length === 4) return rest.length === 2 && rest.includes(avoid.a) && rest.includes(avoid.b);
-  const outsider = names.find(n => n !== avoid.a && n !== avoid.b);
-  return outsider && giver !== outsider && receiver !== outsider;
+  if (!giver || !receiver || giver === receiver || !avoid.pairs.length) return false;
+  const gLeft = givers.filter(n => n !== giver);
+  const rLeft = receivers.filter(n => n !== receiver);
+  if (gLeft.length !== 2 || rLeft.length !== 2) return false;
+  return avoid.pairs.some(p =>
+    gLeft.includes(p.a) && gLeft.includes(p.b) && rLeft.includes(p.a) && rLeft.includes(p.b)
+  );
 }
 function pairForbidden(giver, receiver) {
   if (!giver || !receiver || giver === receiver) return true;
   return isBlocked(giver, receiver) || leavesOnlyAvoid(giver, receiver);
 }
 function hasLegalPair() {
-  for (let i = 0; i < names.length; i++) {
-    for (let j = 0; j < names.length; j++) {
-      if (!pairForbidden(names[i], names[j])) return true;
+  for (let i = 0; i < givers.length; i++) {
+    for (let j = 0; j < receivers.length; j++) {
+      if (!pairForbidden(givers[i], receivers[j])) return true;
     }
   }
   return false;
 }
+function activeStatus(pairs) {
+  return "Active " + pairLetter(pairs.length - 1);
+}
 function renderStatus() {
   const pay = document.getElementById("codeStatus");
   const pri = document.getElementById("avoidStatus");
-  const payOn = preset.active === true;
-  const priOn = avoid.active === true;
-  pay.textContent = payOn ? t().payOn : t().payOff;
-  pri.textContent = priOn ? t().priOn : t().priOff;
+  const payOn = preset.pairs.length > 0;
+  const priOn = avoid.pairs.length > 0;
+  pay.textContent = payOn ? t().payOn + " " + activeStatus(preset.pairs) : t().payOff;
+  pri.textContent = priOn ? t().priOn + " " + activeStatus(avoid.pairs) : t().priOff;
   pay.classList.toggle("on", payOn);
   pay.classList.toggle("off", !payOn);
   pri.classList.toggle("on", priOn);
@@ -756,12 +901,24 @@ function renderStatus() {
 function fillSheetLabels() {
   const s = t();
   const avoidMode = sheetMode === "avoid";
+  const pairs = avoidMode ? avoid.pairs : preset.pairs;
+  const full = pairs.length >= MAX_PAIRS;
   document.getElementById("presetTitle").textContent = avoidMode ? s.avoidTitle : s.presetTitle;
   document.getElementById("presetHint").textContent = avoidMode ? s.avoidHint : s.presetHint;
   document.getElementById("presetGiveLabel").textContent = avoidMode ? s.nameA : s.giver;
   document.getElementById("presetTakeLabel").textContent = avoidMode ? s.nameB : s.receiver;
   document.getElementById("presetSave").textContent = s.presetSave;
   document.getElementById("presetCancel").textContent = s.presetCancel;
+  document.getElementById("presetCount").textContent = s.pairCount(pairs.length);
+  document.getElementById("presetSave").disabled = full;
+  document.getElementById("presetGiver").disabled = full;
+  document.getElementById("presetReceiver").disabled = full;
+  const arrow = avoidMode ? " ↔ " : " → ";
+  document.getElementById("presetList").innerHTML = pairs.map((p, i) => {
+    const left = avoidMode ? p.a : p.giver;
+    const right = avoidMode ? p.b : p.receiver;
+    return `<li><span><b>${pairLetter(i)}</b> ${escapeHtml(left)}${arrow}${escapeHtml(right)}</span><button type="button" data-i="${i}" aria-label="${escapeHtml(s.remove)}">×</button></li>`;
+  }).join("");
 }
 
 function applyLang() {
@@ -772,7 +929,12 @@ function applyLang() {
   document.getElementById("subtitle").textContent = s.sub;
   document.getElementById("partyLine").textContent = prefs.party;
   document.getElementById("listLabel").textContent = s.list;
-  document.getElementById("addBtn").textContent = s.add;
+  document.getElementById("bothHint").textContent = s.bothHint;
+  addBtn.textContent = s.addBoth;
+  addGiverBtn.textContent = s.add;
+  addReceiverBtn.textContent = s.add;
+  document.getElementById("givePoolLabel").textContent = s.giverPool;
+  document.getElementById("takePoolLabel").textContent = s.receiverPool;
   resetBtn.textContent = s.reset;
   document.getElementById("clear").textContent = s.clear;
   document.getElementById("giveTitle").textContent = s.giver;
@@ -792,7 +954,9 @@ function applyLang() {
   fillSheetLabels();
   renderStatus();
   document.getElementById("openSettings").setAttribute("aria-label", s.settings);
-  nameInput.placeholder = s.placeholder;
+  nameInput.placeholder = s.bothPh;
+  giverNameInput.placeholder = s.givePh;
+  receiverNameInput.placeholder = s.takePh;
   partyInput.placeholder = s.partyPh;
   redeemInput.placeholder = s.redeemPh;
   document.getElementById("langZh").classList.toggle("on", lang !== "en");
@@ -805,82 +969,143 @@ function applyLang() {
   if (lastPair) showPair(lastPair, false);
 }
 
+function poolHtml(list, side) {
+  const s = t();
+  if (!list.length) {
+    const msg = side === "give" ? s.emptyGive : s.emptyTake;
+    return `<div class="empty-hint">${escapeHtml(msg)}</div>`;
+  }
+  return list.map((n, i) =>
+    `<span class="chip"><span class="chip-name">${escapeHtml(n)}</span><button type="button" data-pool="${side}" data-i="${i}" aria-label="${escapeHtml(s.remove)}">×</button></span>`
+  ).join("");
+}
+
 function renderChips() {
   const s = t();
-  countEl.textContent = s.people(names.length);
-  if (!names.length) {
-    chips.innerHTML = `<div class="empty-hint">${escapeHtml(s.empty)}</div>`;
-  } else {
-    chips.innerHTML = names.map((n, i) =>
-      `<span class="chip">${escapeHtml(n)}<button type="button" data-i="${i}" aria-label="${escapeHtml(s.remove)}">×</button></span>`
-    ).join("");
-  }
+  countEl.textContent = s.counts(givers.length, receivers.length);
+  giveCountEl.textContent = String(givers.length);
+  takeCountEl.textContent = String(receivers.length);
+  giverChips.innerHTML = poolHtml(givers, "give");
+  receiverChips.innerHTML = poolHtml(receivers, "take");
   const busy = giveSpinning || takeSpinning;
-  const canSpin = names.length >= 2 && !busy && hasLegalPair();
+  const canSpin = givers.length >= 1 && receivers.length >= 1 && !busy && hasLegalPair();
   spinGive.disabled = !canSpin;
   spinTake.disabled = !canSpin || pending.giver == null;
   resetBtn.disabled = !roundStart || busy;
-  if (!giveSpinning) paintReel(giveReel, shown.giver);
-  if (!takeSpinning) paintReel(takeReel, shown.receiver);
+  addBtn.disabled = busy;
+  addGiverBtn.disabled = busy;
+  addReceiverBtn.disabled = busy;
+  clearBtn.disabled = busy;
+  nameInput.disabled = busy;
+  giverNameInput.disabled = busy;
+  receiverNameInput.disabled = busy;
+  if (!giveSpinning) paintReel(giveReel, givers, shown.giver);
+  if (!takeSpinning) paintReel(takeReel, receivers, shown.receiver);
 }
 
 function renderOdd() {
-  if (names.length === 1 && roundStart) {
-    oddNote.hidden = false;
-    oddNote.textContent = t().odd(names[0]);
-  } else if (avoid.active && names.length >= 2 && !hasLegalPair()) {
-    oddNote.hidden = false;
-    oddNote.textContent = t().avoidStuck;
-  } else {
+  if (!(givers.length && receivers.length) || hasLegalPair()) {
     oddNote.hidden = true;
     oddNote.textContent = "";
+    return;
   }
-}
-
-function indexOfName(name) {
-  if (!name) return null;
-  const i = names.indexOf(name);
-  return i === -1 ? null : i;
+  oddNote.hidden = false;
+  if (givers.length === 1 && receivers.length === 1 && givers[0] === receivers[0]) {
+    oddNote.textContent = t().self;
+  } else if (avoid.pairs.length) {
+    oddNote.textContent = t().avoidStuck;
+  } else {
+    oddNote.textContent = t().stuck;
+  }
 }
 
 function escapeHtml(s) {
   return s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 }
 
-chips.addEventListener("click", (e) => {
+document.getElementById("pools").addEventListener("click", (e) => {
   const btn = e.target.closest("button");
-  if (!btn || giveSpinning || takeSpinning) return;
-  const removed = names.splice(Number(btn.dataset.i), 1)[0];
-  if (pending.giver === removed) pending.giver = null;
-  if (pending.receiver === removed) pending.receiver = null;
+  if (!btn || !btn.dataset.pool || giveSpinning || takeSpinning) return;
+  const giveSide = btn.dataset.pool === "give";
+  const pool = giveSide ? givers : receivers;
+  const removed = pool.splice(Number(btn.dataset.i), 1)[0];
+  if (giveSide && pending.giver === removed) {
+    pending.giver = null;
+    if (shown.giver === removed) shown.giver = null;
+  }
+  if (!giveSide && pending.receiver === removed) {
+    pending.receiver = null;
+    if (shown.receiver === removed) shown.receiver = null;
+  }
   save();
   renderChips();
   renderOdd();
 });
 
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const value = nameInput.value.trim();
-  if (!value) return;
-  if (names.includes(value)) {
-    nameInput.value = "";
-    nameInput.placeholder = t().dup;
-    blip(180, 0.08);
-    return;
-  }
-  names.push(value);
-  nameInput.value = "";
-  nameInput.placeholder = t().placeholder;
+function markDup(input, message) {
+  input.value = "";
+  input.placeholder = message;
+  blip(180, 0.08);
+}
+function restorePlaceholders() {
+  nameInput.placeholder = t().bothPh;
+  giverNameInput.placeholder = t().givePh;
+  receiverNameInput.placeholder = t().takePh;
+}
+function markAdded(input) {
+  input.value = "";
+  restorePlaceholders();
   blip(520, 0.06);
   save();
   renderChips();
   renderOdd();
-  nameInput.focus();
+  input.focus();
+}
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (giveSpinning || takeSpinning) return;
+  const value = nameInput.value.trim();
+  if (!value) return;
+  if (givers.includes(value) && receivers.includes(value)) {
+    markDup(nameInput, t().dupBoth);
+    return;
+  }
+  if (!givers.includes(value)) givers.push(value);
+  if (!receivers.includes(value)) receivers.push(value);
+  markAdded(nameInput);
+});
+
+document.getElementById("giverForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (giveSpinning || takeSpinning) return;
+  const value = giverNameInput.value.trim();
+  if (!value) return;
+  if (givers.includes(value)) {
+    markDup(giverNameInput, t().dup);
+    return;
+  }
+  givers.push(value);
+  markAdded(giverNameInput);
+});
+
+document.getElementById("receiverForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (giveSpinning || takeSpinning) return;
+  const value = receiverNameInput.value.trim();
+  if (!value) return;
+  if (receivers.includes(value)) {
+    markDup(receiverNameInput, t().dup);
+    return;
+  }
+  receivers.push(value);
+  markAdded(receiverNameInput);
 });
 
 resetBtn.onclick = () => {
   if (!roundStart || giveSpinning || takeSpinning) return;
-  names = roundStart.slice();
+  givers = roundStart.givers.slice();
+  receivers = roundStart.receivers.slice();
   roundStart = null;
   pending = { giver: null, receiver: null };
   shown = { giver: null, receiver: null };
@@ -888,13 +1113,15 @@ resetBtn.onclick = () => {
   saveRound();
   lastPair = null;
   resultEl.classList.remove("show");
+  restorePlaceholders();
   renderChips();
   renderOdd();
   blip(520, 0.06);
 };
-document.getElementById("clear").onclick = () => {
+clearBtn.onclick = () => {
   if (giveSpinning || takeSpinning) return;
-  names = [];
+  givers = [];
+  receivers = [];
   roundStart = null;
   pending = { giver: null, receiver: null };
   shown = { giver: null, receiver: null };
@@ -904,6 +1131,7 @@ document.getElementById("clear").onclick = () => {
   renderOdd();
   resultEl.classList.remove("show");
   lastPair = null;
+  restorePlaceholders();
   blip(160, 0.05);
 };
 
@@ -914,16 +1142,17 @@ function freezeReel(el, name) {
   el.style.transform = "translateY(0px)";
 }
 
-function paintReel(el, name) {
-  if (name && names.indexOf(name) === -1) {
+function paintReel(el, pool, name) {
+  if (name && pool.indexOf(name) === -1) {
     freezeReel(el, name);
     return;
   }
-  buildReel(el, indexOfName(name));
+  const selected = name ? pool.indexOf(name) : null;
+  buildReel(el, pool, selected === -1 ? null : selected);
 }
 
-function buildReel(el, selected) {
-  const list = names.length ? names : ["—"];
+function buildReel(el, pool, selected) {
+  const list = pool.length ? pool : ["—"];
   const loops = 12;
   let html = "";
   for (let r = 0; r < loops; r++) {
@@ -932,25 +1161,23 @@ function buildReel(el, selected) {
   el.style.transition = "none";
   el.innerHTML = html;
   const n = list.length;
-  const index = names.length && selected != null ? 2 * n + selected : 0;
+  const index = pool.length && selected != null ? 2 * n + selected : 0;
   el.style.transform = `translateY(${-(index - 1) * ITEM}px)`;
 }
 
-function pickIndex(otherName, forcedName, isGive) {
+function pickIndex(pool, otherName, forcedName, isGive) {
   const illegal = (name) => {
-    if (otherName && name === otherName) return true;
+    if (isGive && !otherName) return !receivers.some(r => !pairForbidden(name, r));
     const giver = isGive ? name : otherName;
     const receiver = isGive ? otherName : name;
-    if (giver && receiver && pairForbidden(giver, receiver)) return true;
-    if (isGive && !otherName) return !names.some(r => r !== name && !pairForbidden(name, r));
-    return false;
+    return pairForbidden(giver, receiver);
   };
-  if (forcedName && names.includes(forcedName) && !illegal(forcedName)) {
-    return { n: forcedName, i: names.indexOf(forcedName) };
+  if (forcedName && pool.includes(forcedName) && !illegal(forcedName)) {
+    return { n: forcedName, i: pool.indexOf(forcedName) };
   }
-  const pool = names.map((n, i) => ({ n, i })).filter(x => !illegal(x.n));
-  if (!pool.length) return null;
-  return pool[Math.floor(Math.random() * pool.length)];
+  const options = pool.map((n, i) => ({ n, i })).filter(x => !illegal(x.n));
+  if (!options.length) return null;
+  return options[Math.floor(Math.random() * options.length)];
 }
 
 function makeCode() {
@@ -1021,25 +1248,34 @@ function playFail() {
 }
 
 function spinSlot(side) {
-  if (names.length < 2 || giveSpinning || takeSpinning) return;
+  if (giveSpinning || takeSpinning) return;
+  if (!givers.length || !receivers.length || !hasLegalPair()) return;
   const isGive = side === "give";
   if (!isGive && !pending.giver) return;
   if (isGive && !roundStart) {
-    roundStart = names.slice();
+    roundStart = { givers: givers.slice(), receivers: receivers.slice() };
     saveRound();
   }
-  if (isGive) forceThisPair = presetReady() && Math.random() < (2 / names.length);
-  if (forceThisPair && isGive) pending.receiver = null;
-  if (forceThisPair && !isGive && pending.giver !== preset.giver) {
-    pending.giver = preset.giver;
-    shown.giver = preset.giver;
-    buildReel(giveReel, names.indexOf(preset.giver));
+  if (isGive) {
+    const ready = readyPresets();
+    forcePair = ready.length && Math.random() < (2 / givers.length) ? ready[0] : null;
   }
-  const forced = forceThisPair && presetReady() ? (isGive ? preset.giver : preset.receiver) : null;
-  const chosen = pickIndex(isGive ? pending.receiver : pending.giver, forced, isGive);
+  if (forcePair && isGive) pending.receiver = null;
+  if (forcePair && !isGive && pending.giver !== forcePair.giver) {
+    pending.giver = forcePair.giver;
+    shown.giver = forcePair.giver;
+    buildReel(giveReel, givers, givers.indexOf(forcePair.giver));
+  }
+  const pool = isGive ? givers : receivers;
+  const forced = forcePair ? (isGive ? forcePair.giver : forcePair.receiver) : null;
+  const chosen = pickIndex(pool, isGive ? pending.receiver : pending.giver, forced, isGive);
   if (!chosen) {
-    oddNote.hidden = false;
-    oddNote.textContent = t().avoidStuck;
+    renderOdd();
+    if (oddNote.hidden) {
+      oddNote.hidden = false;
+      oddNote.textContent = t().stuck;
+    }
+    renderChips();
     return;
   }
   if (isGive) {
@@ -1058,9 +1294,9 @@ function spinSlot(side) {
   const el = isGive ? giveReel : takeReel;
   if (isGive) shown.giver = null;
   else shown.receiver = null;
-  buildReel(el, null);
-  const n = names.length;
-  const landAt = (8 * n) + chosen.i;
+  buildReel(el, pool, null);
+  const count = pool.length;
+  const landAt = (8 * count) + chosen.i;
   el.style.transition = "none";
   el.style.transform = `translateY(${ITEM}px)`;
   requestAnimationFrame(() => {
@@ -1087,7 +1323,8 @@ function spinSlot(side) {
       time: Date.now()
     };
     shown = { giver: pair.giver, receiver: pair.receiver };
-    names = names.filter(n => n !== pair.giver && n !== pair.receiver);
+    givers = givers.filter(name => name !== pair.giver);
+    receivers = receivers.filter(name => name !== pair.receiver);
     pending = { giver: null, receiver: null };
     save();
     lastPair = pair;
@@ -1133,65 +1370,79 @@ document.getElementById("redeemForm").addEventListener("submit", (e) => {
   if (code !== SECRET && code !== AVOID_CODE) return;
   redeemInput.value = "";
   sheetMode = code === AVOID_CODE ? "avoid" : "pair";
-  if (sheetMode === "avoid") {
-    avoid.active = true;
-    saveAvoid();
-    document.getElementById("presetGiver").value = avoid.a;
-    document.getElementById("presetReceiver").value = avoid.b;
-  } else {
-    preset.active = true;
-    savePreset();
-    document.getElementById("presetGiver").value = preset.giver;
-    document.getElementById("presetReceiver").value = preset.receiver;
-  }
+  document.getElementById("presetGiver").value = "";
+  document.getElementById("presetReceiver").value = "";
+  document.getElementById("presetErr").textContent = "";
   fillSheetLabels();
   renderStatus();
-  document.getElementById("presetErr").textContent = "";
   document.getElementById("presetSheet").hidden = false;
   blip(660, 0.06);
 });
-function cancelPreset() {
-  if (sheetMode === "avoid") {
-    avoid = { active: false, a: "", b: "" };
-    saveAvoid();
-  } else {
-    preset = { active: false, giver: "", receiver: "" };
-    savePreset();
-  }
-  renderStatus();
+function closePreset() {
   document.getElementById("presetGiver").value = "";
   document.getElementById("presetReceiver").value = "";
   document.getElementById("presetErr").textContent = "";
   document.getElementById("presetSheet").hidden = true;
+}
+document.getElementById("presetCancel").onclick = closePreset;
+document.getElementById("presetSheet").addEventListener("click", (e) => {
+  if (e.target.id === "presetSheet") closePreset();
+});
+document.getElementById("presetList").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn || btn.dataset.i == null) return;
+  const index = Number(btn.dataset.i);
+  if (sheetMode === "avoid") {
+    avoid.pairs.splice(index, 1);
+    saveAvoid();
+  } else {
+    preset.pairs.splice(index, 1);
+    savePreset();
+  }
+  document.getElementById("presetErr").textContent = "";
+  fillSheetLabels();
+  renderStatus();
   renderOdd();
   renderChips();
-}
-document.getElementById("presetCancel").onclick = cancelPreset;
-document.getElementById("presetSheet").addEventListener("click", (e) => {
-  if (e.target.id === "presetSheet") cancelPreset();
 });
-document.getElementById("presetSave").onclick = () => {
+document.getElementById("presetForm").addEventListener("submit", (e) => {
+  e.preventDefault();
   const giver = document.getElementById("presetGiver").value.trim();
   const receiver = document.getElementById("presetReceiver").value.trim();
   const err = document.getElementById("presetErr");
+  const pairs = sheetMode === "avoid" ? avoid.pairs : preset.pairs;
   if (!giver || !receiver || giver === receiver) {
     err.textContent = t().presetNeed;
     return;
   }
+  if (pairs.length >= MAX_PAIRS) {
+    err.textContent = t().pairFull;
+    return;
+  }
+  const dup = sheetMode === "avoid"
+    ? pairs.some(p => (p.a === giver && p.b === receiver) || (p.a === receiver && p.b === giver))
+    : pairs.some(p => p.giver === giver && p.receiver === receiver);
+  if (dup) {
+    err.textContent = t().pairDup;
+    return;
+  }
   if (sheetMode === "avoid") {
-    avoid = { active: true, a: giver, b: receiver };
+    avoid.pairs.push({ a: giver, b: receiver });
     saveAvoid();
   } else {
-    preset = { active: true, giver: giver, receiver: receiver };
+    preset.pairs.push({ giver: giver, receiver: receiver });
     savePreset();
   }
+  document.getElementById("presetGiver").value = "";
+  document.getElementById("presetReceiver").value = "";
+  err.textContent = "";
+  fillSheetLabels();
   renderStatus();
   renderOdd();
   renderChips();
-  err.textContent = "";
-  document.getElementById("presetSheet").hidden = true;
+  document.getElementById("presetGiver").focus();
   blip(520, 0.06);
-};
+});
 
 function snow() {
   const root = document.getElementById("snow");
