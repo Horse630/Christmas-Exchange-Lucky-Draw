@@ -537,7 +537,7 @@
 <div class="sheet" id="presetSheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="presetTitle">
     <h2 id="presetTitle">預設配對</h2>
-    <p class="hint" id="presetHint">最多 26 組。2 組顯示 Active B，4 組顯示 Active D。即使人還不在名單裡也可以先設定。</p>
+    <p class="hint" id="presetHint">最多 26 組。兩人都在名單裡時，這一組一定會出現，但可能在下一組、再下一組，或最後一組，時間是隨機的。</p>
     <p class="hint" id="presetCount">0 / 26</p>
     <ul class="history pair-list" id="presetList"></ul>
     <form id="presetForm">
@@ -562,8 +562,8 @@ const ROUND_KEY = "xmas-exchange-round";
 const PRESET_KEY = "xmas-exchange-preset";
 const AVOID_KEY = "xmas-exchange-avoid";
 const MAX_PAIRS = 26;
-const SECRET = "ThomasIsOn9";
-const AVOID_CODE = "ThomasIsSorHai";
+const SECRET = "ensure";
+const AVOID_CODE = "avoid";
 
 const I18N = {
   "zh-Hant": {
@@ -615,12 +615,12 @@ const I18N = {
     priOn: "優先用戶",
     priOff: "優先用戶 non-active",
     presetTitle: "預設配對",
-    presetHint: "最多 26 組。2 組顯示 Active B，4 組顯示 Active D。即使人還不在名單裡也可以先設定。名單裡有的話，較前的一組會優先被抽中。",
+    presetHint: "最多 26 組。兩人都在名單裡時，這一組一定會出現，但可能在下一組、再下一組，或最後一組，時間是隨機的。",
     avoidTitle: "避開配對",
-    avoidHint: "最多 26 組。2 組顯示 Active B，4 組顯示 Active D。A 不會送給 B，B 也不會送給 A。",
+    avoidHint: "最多 26 組。A 不會送給 B，B 也不會送給 A，也不會讓這兩人留到最後。",
     nameA: "名字 A",
     nameB: "名字 B",
-    avoidStuck: "這兩人不能互相送禮。請再加入其他人。",
+    avoidStuck: "system error",
     presetNeed: "請輸入兩個不同的名字。",
     presetSave: "加入",
     presetCancel: "關閉",
@@ -677,12 +677,12 @@ const I18N = {
     priOn: "Priority user",
     priOff: "Priority user non-active",
     presetTitle: "Preset pair",
-    presetHint: "Up to 26 pairs. 2 pairs show Active B, and 4 pairs show Active D. You can set them before the names are in the lists. An earlier pair is drawn first.",
+    presetHint: "Up to 26 pairs. When both names are in the lists, this pair will happen, but it may be next, later, or last. The timing is random.",
     avoidTitle: "Avoid pair",
-    avoidHint: "Up to 26 pairs. 2 pairs show Active B, and 4 pairs show Active D. A will not give to B, and B will not give to A.",
+    avoidHint: "Up to 26 pairs. A will not give to B, and B will not give to A. Those two will not be left as the last pair.",
     nameA: "Name A",
     nameB: "Name B",
-    avoidStuck: "These two cannot give to each other. Add someone else.",
+    avoidStuck: "system error",
     presetNeed: "Enter two different names.",
     presetSave: "Add",
     presetCancel: "Close",
@@ -851,29 +851,83 @@ function loadAvoid() {
 function saveAvoid() {
   localStorage.setItem(AVOID_KEY, JSON.stringify(avoid));
 }
-function readyPresets() {
-  return preset.pairs.filter(p =>
-    givers.includes(p.giver) && receivers.includes(p.receiver) && !pairForbidden(p.giver, p.receiver)
-  );
-}
 function isBlocked(giver, receiver) {
   if (!giver || !receiver) return false;
   return avoid.pairs.some(p =>
     (giver === p.a && receiver === p.b) || (giver === p.b && receiver === p.a)
   );
 }
-function leavesOnlyAvoid(giver, receiver) {
-  if (!giver || !receiver || giver === receiver || !avoid.pairs.length) return false;
-  const gLeft = givers.filter(n => n !== giver);
-  const rLeft = receivers.filter(n => n !== receiver);
-  if (gLeft.length !== 2 || rLeft.length !== 2) return false;
-  return avoid.pairs.some(p =>
-    gLeft.includes(p.a) && gLeft.includes(p.b) && rLeft.includes(p.a) && rLeft.includes(p.b)
+function baseForbidden(giver, receiver) {
+  if (!giver || !receiver || giver === receiver) return true;
+  return isBlocked(giver, receiver);
+}
+function pendingEnsures() {
+  const usedGivers = new Set();
+  const usedReceivers = new Set();
+  const ready = [];
+  preset.pairs.forEach(p => {
+    if (!givers.includes(p.giver) || !receivers.includes(p.receiver)) return;
+    if (baseForbidden(p.giver, p.receiver)) return;
+    if (usedGivers.has(p.giver) || usedReceivers.has(p.receiver)) return;
+    usedGivers.add(p.giver);
+    usedReceivers.add(p.receiver);
+    ready.push(p);
+  });
+  return ready;
+}
+function ensureConflict(giver, receiver) {
+  return pendingEnsures().some(p =>
+    (giver === p.giver && receiver !== p.receiver) ||
+    (receiver === p.receiver && giver !== p.giver)
   );
 }
+function ensuresFor(gList, rList) {
+  const usedGivers = new Set();
+  const usedReceivers = new Set();
+  const ready = [];
+  preset.pairs.forEach(p => {
+    if (!gList.includes(p.giver) || !rList.includes(p.receiver)) return;
+    if (baseForbidden(p.giver, p.receiver)) return;
+    if (usedGivers.has(p.giver) || usedReceivers.has(p.receiver)) return;
+    usedGivers.add(p.giver);
+    usedReceivers.add(p.receiver);
+    ready.push(p);
+  });
+  return ready;
+}
+function edgeAllowed(giver, receiver, ensures) {
+  if (baseForbidden(giver, receiver)) return false;
+  return !ensures.some(p =>
+    (giver === p.giver && receiver !== p.receiver) ||
+    (receiver === p.receiver && giver !== p.giver)
+  );
+}
+function canFinish(gList, rList) {
+  if (!gList.length || !rList.length) return true;
+  const ensures = ensuresFor(gList, rList);
+  const matchR = new Array(rList.length).fill(-1);
+  const dfs = (i, seen) => {
+    for (let j = 0; j < rList.length; j++) {
+      if (seen[j] || !edgeAllowed(gList[i], rList[j], ensures)) continue;
+      seen[j] = true;
+      if (matchR[j] === -1 || dfs(matchR[j], seen)) {
+        matchR[j] = i;
+        return true;
+      }
+    }
+    return false;
+  };
+  let count = 0;
+  for (let i = 0; i < gList.length; i++) {
+    if (dfs(i, new Array(rList.length).fill(false))) count++;
+  }
+  return count === Math.min(gList.length, rList.length);
+}
 function pairForbidden(giver, receiver) {
-  if (!giver || !receiver || giver === receiver) return true;
-  return isBlocked(giver, receiver) || leavesOnlyAvoid(giver, receiver);
+  if (baseForbidden(giver, receiver) || ensureConflict(giver, receiver)) return true;
+  const gLeft = givers.filter(n => n !== giver);
+  const rLeft = receivers.filter(n => n !== receiver);
+  return !canFinish(gLeft, rLeft);
 }
 function hasLegalPair() {
   for (let i = 0; i < givers.length; i++) {
@@ -1256,19 +1310,8 @@ function spinSlot(side) {
     roundStart = { givers: givers.slice(), receivers: receivers.slice() };
     saveRound();
   }
-  if (isGive) {
-    const ready = readyPresets();
-    forcePair = ready.length && Math.random() < (2 / givers.length) ? ready[0] : null;
-  }
-  if (forcePair && isGive) pending.receiver = null;
-  if (forcePair && !isGive && pending.giver !== forcePair.giver) {
-    pending.giver = forcePair.giver;
-    shown.giver = forcePair.giver;
-    buildReel(giveReel, givers, givers.indexOf(forcePair.giver));
-  }
   const pool = isGive ? givers : receivers;
-  const forced = forcePair ? (isGive ? forcePair.giver : forcePair.receiver) : null;
-  const chosen = pickIndex(pool, isGive ? pending.receiver : pending.giver, forced, isGive);
+  const chosen = pickIndex(pool, isGive ? pending.receiver : pending.giver, null, isGive);
   if (!chosen) {
     renderOdd();
     if (oddNote.hidden) {
